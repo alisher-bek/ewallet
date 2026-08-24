@@ -1,0 +1,262 @@
+#version: "3.9"
+
+services:
+
+  # ==================== POSTGRES AUTH ====================
+
+  postgres-auth:
+    image: postgres:16-alpine
+    container_name: postgres-auth
+
+    environment:
+      POSTGRES_DB: auth_db
+      POSTGRES_USER: auth_user
+      POSTGRES_PASSWORD: auth_password
+
+    volumes:
+      - postgres-auth-data:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U auth_user -d auth_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+    networks:
+      - ewallet-net
+
+
+  # ==================== POSTGRES WALLET ====================
+
+  postgres-wallet:
+    image: postgres:16-alpine
+    container_name: postgres-wallet
+
+    environment:
+      POSTGRES_DB: wallet_db
+      POSTGRES_USER: wallet_user
+      POSTGRES_PASSWORD: wallet_password
+
+    volumes:
+      - postgres-wallet-data:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wallet_user -d wallet_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+    networks:
+      - ewallet-net
+
+
+  # ==================== POSTGRES NOTIFICATION ====================
+
+  postgres-notification:
+    image: postgres:16-alpine
+    container_name: postgres-notification
+
+    environment:
+      POSTGRES_DB: notification_db
+      POSTGRES_USER: notification_user
+      POSTGRES_PASSWORD: notification_password
+
+    volumes:
+      - postgres-notification-data:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U notification_user -d notification_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+    networks:
+      - ewallet-net
+
+
+  # ==================== RABBITMQ ====================
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: rabbitmq
+
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+    networks:
+      - ewallet-net
+
+
+  # ==================== AUTH SERVICE ====================
+
+  auth-service:
+    build:
+      context: .
+      dockerfile: auth-service/Dockerfile
+
+    container_name: auth-service
+
+    environment:
+
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-auth:5432/auth_db
+      SPRING_DATASOURCE_USERNAME: auth_user
+      SPRING_DATASOURCE_PASSWORD: auth_password
+
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+
+      JWT_SECRET: ${JWT_SECRET:-CHANGE_ME_super_secret_key_min_32_bytes_long_please}
+      JWT_ACCESS_TTL_MS: 900000
+      JWT_REFRESH_TTL_MS: 604800000
+
+    depends_on:
+      postgres-auth:
+        condition: service_healthy
+
+      rabbitmq:
+        condition: service_healthy
+
+    networks:
+      - ewallet-net
+
+
+  # ==================== WALLET SERVICE ====================
+
+  wallet-service:
+    build:
+      context: .
+      dockerfile: wallet-service/Dockerfile
+
+    container_name: wallet-service
+
+    environment:
+
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-wallet:5432/wallet_db
+      SPRING_DATASOURCE_USERNAME: wallet_user
+      SPRING_DATASOURCE_PASSWORD: wallet_password
+
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+
+      AUTH_SERVICE_URL: http://auth-service:8081
+
+    depends_on:
+      postgres-wallet:
+        condition: service_healthy
+
+      rabbitmq:
+        condition: service_healthy
+
+      auth-service:
+        condition: service_started
+
+    networks:
+      - ewallet-net
+
+
+  # ==================== NOTIFICATION SERVICE ====================
+
+  notification-service:
+    build:
+      context: .
+      dockerfile: notification-service/Dockerfile
+
+    container_name: notification-service
+
+    environment:
+
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-notification:5432/notification_db
+      SPRING_DATASOURCE_USERNAME: notification_user
+      SPRING_DATASOURCE_PASSWORD: notification_password
+
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+
+    depends_on:
+      postgres-notification:
+        condition: service_healthy
+
+      rabbitmq:
+        condition: service_healthy
+
+    networks:
+      - ewallet-net
+
+
+  # ==================== API GATEWAY ====================
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: api-gateway/Dockerfile
+
+    container_name: api-gateway
+
+    environment:
+
+      JWT_SECRET: ${JWT_SECRET:-CHANGE_ME_super_secret_key_min_32_bytes_long_please}
+
+      AUTH_SERVICE_URL: http://auth-service:8081
+      WALLET_SERVICE_URL: http://wallet-service:8082
+      NOTIFICATION_SERVICE_URL: http://notification-service:8083
+
+    depends_on:
+      auth-service:
+        condition: service_started
+
+      wallet-service:
+        condition: service_started
+
+      notification-service:
+        condition: service_started
+
+    ports:
+      - "8080:8080"
+
+    networks:
+      - ewallet-net
+
+
+  # ==================== REACT UI ====================
+
+  react-ui:
+    build:
+      context: ./react-ui
+      dockerfile: Dockerfile
+
+    container_name: react-ui
+
+    environment:
+      VITE_API_BASE_URL: http://localhost:8080
+
+    depends_on:
+      api-gateway:
+        condition: service_started
+
+    ports:
+      - "5173:5173"
+
+    networks:
+      - ewallet-net
+
+
+# ==================== NETWORK ====================
+
+networks:
+  ewallet-net:
+    driver: bridge
+
+
+# ==================== VOLUMES ====================
+
+volumes:
+  postgres-auth-data:
+  postgres-wallet-data:
+  postgres-notification-data:

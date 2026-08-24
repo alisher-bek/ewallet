@@ -1,0 +1,43 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      routes:
+        - id: auth-service
+          uri: ${AUTH_SERVICE_URL:http://localhost:8081}
+          predicates:
+            - Path=/api/v1/auth/**,/api/v1/users/**
+
+        - id: wallet-service
+          uri: ${WALLET_SERVICE_URL:http://localhost:8082}
+          predicates:
+            - Path=/api/v1/wallets/**,/api/v1/transfers/**
+
+        - id: notification-service
+          uri: ${NOTIFICATION_SERVICE_URL:http://localhost:8083}
+          predicates:
+            - Path=/api/v1/notifications/**
+
+        - id: react-ui
+          uri: http://react-ui:5173
+          predicates:
+           - Path=/**
+
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOriginPatterns: "*"
+            allowedMethods: [GET, POST, PUT, PATCH, DELETE, OPTIONS]
+            allowedHeaders: "*"
+            allowCredentials: true
+
+app:
+  jwt:
+    # auth-service token yaratganda ishlatgan kalit bilan BIR XIL bo'lishi shart
+    secret: ${JWT_SECRET:CHANGE_ME_super_secret_key_min_32_bytes_long_please}
+    # Faqat shu yo'llar tekshiruvsiz ochiq (talab: auth/register, auth/login, auth/refresh)
+    open-paths: /api/v1/auth/register,/api/v1/auth/login,/api/v1/auth/refresh
