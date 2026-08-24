@@ -1,4 +1,0 @@
-auth-service,wallet-service,notification-service lar application.yml
-filelari hamda docker filelarini korib chiq u yerda db uchun yozilgan
-konfiguratsiyalar mavjuda osha konfiguratsiyalar boyicha docker-compose.yml
-filedagi userlar va db qiymatlarini togirlab chiq.
