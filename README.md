@@ -159,26 +159,13 @@ o'z mantig'ini (parallellik, atomarlik, idempotentlik, deduplikatsiya) tekshirad
   yetib boradi. Yagona ehtiyot bo'lish kerak joy — HikariCP pool hajmi (`maximum-pool-size: 20`)
   nusxalar soniga ko'paytirilib, Postgres'ning `max_connections`idan oshib ketmasligi.
 
-## 5. Nimani qilmadim va nega
-
-| Band | Holat | Sabab |
-|---|---|---|
-| **React UI** | Qilinmadi | Foydalanuvchi so'rovi bo'yicha bu bosqichda faqat Java backend qilindi; UI keyingi bosqichda alohida qo'shiladi. |
-| **Outbox pattern** (bonus) | Qilinmadi | Vaqt cheklovi tufayli asosiy talablarga ustuvorlik berildi. Yuqorida (4-band) qanday ta'sir qilishi va yechimi izohlangan. |
-| **Prometheus + Grafana** (bonus) | Qilinmadi | Bonus band, asosiy 100% talablardan keyin qo'shilishi mumkin. `spring-boot-starter-actuator` allaqachon qo'shilgan — `micrometer-registry-prometheus`ni qo'shish va `/actuator/prometheus`ni ochish yetarli bo'lardi. |
-| **Real-time bildirishnoma (SSE/WebSocket)** (bonus) | Qilinmadi | Hozircha faqat pollinga asoslangan `GET /notifications/my`. |
-| **Kunlik transfer limiti** (bonus) | Qilinmadi | Asosiy talablarga kiritilmagan. |
-| **Refresh token rotation** (bonus) | ✅ Qilindi | `AuthService.refresh()` — har chaqiruvda eski token bekor qilinadi, yangisi beriladi. |
-| Idempotency: bir xil kalit bilan **parallel** (hali tugamagan) so'rov | Qisman | Hozir 409 ("qayta ishlanmoqda") qaytaradi; to'liq "kutish/coalescing" (masalan, boshqa so'rov tugashini kutib, keyin uning natijasini qaytarish) qo'llanilmagan — bu murakkabroq (polling yoki pub/sub ichki mexanizmi kerak bo'lardi). |
-| Servislararo mTLS / tarmoq segmentatsiyasi | Qilinmadi | docker-compose darajasida barcha portlar ochiq (qulaylik uchun) — production uchun tarmoq siyosati kerak bo'ladi. |
-
-## 6. Texnologiyalar
+## 5. Texnologiyalar
 
 Java 17, Spring Boot 3.3.4, Spring Cloud Gateway 2023.0.3, Spring Data JPA, Flyway, RabbitMQ
 (Spring AMQP), PostgreSQL 16, JWT (jjwt 0.11), Lombok, springdoc-openapi (Swagger),
 Testcontainers, JUnit 5, Docker / Docker Compose.
 
-## 7. Loyiha strukturasi
+## 6. Loyiha strukturasi
 
 ```
 ewallet-monorepo/
