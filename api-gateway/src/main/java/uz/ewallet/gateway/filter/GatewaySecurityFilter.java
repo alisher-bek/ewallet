@@ -22,25 +22,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * API Gateway — tizimning YAGONA KIRISH NUQTASI (single entry point).
- *
- * React UI va tashqi dunyo faqat shu servis (:8080) orqali auth-service,
- * wallet-service va notification-service'ga murojaat qiladi. Boshqa hech qanday
- * yo'l orqali (masalan servisga to'g'ridan-to'g'ri) kirish nazarda tutilmagan —
- * productionda boshqa servislarning portlari tashqariga umuman ochilmasligi kerak,
- * faqat shu gateway'ning porti (8080) ochiq bo'ladi.
- *
- * Bitta filterda ikkita vazifa:
- *  1) Correlation-Id — har bir so'rovga generatsiya qilinib, downstream'ga uzatiladi
- *     (talab: "so'rovlar bo'ylab correlation ID, gateway'da generatsiya qilinib,
- *     downstream'ga uzatiladi").
- *  2) JWT tekshiruvi — ochiq yo'llardan (register/login/refresh) boshqa HAR BIR so'rovda
- *     "Authorization: Bearer <token>" borligi va yaroqliligi tekshiriladi. Muvaffaqiyatli
- *     bo'lsa, foydalanuvchi ID'si "X-User-Id" header orqali downstream servislarga
- *     uzatiladi — downstream servislar JWT'ni o'zi qayta tekshirmaydi, faqat shu
- *     header'ga ishonadi. Demak, JWT sirini biladigan yagona joy — shu gateway.
- */
+
 @Component
 public class GatewaySecurityFilter implements GlobalFilter, Ordered {
 
