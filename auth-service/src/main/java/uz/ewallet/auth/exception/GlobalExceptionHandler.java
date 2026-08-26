@@ -6,7 +6,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-import uz.ewallet.auth.dto.ErrorResponse;
+import com.shared.dto.ErrorResponse;
 
 import java.time.Instant;
 import java.util.stream.Collectors;

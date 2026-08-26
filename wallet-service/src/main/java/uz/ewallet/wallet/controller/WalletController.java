@@ -10,10 +10,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import uz.ewallet.wallet.dto.TopupRequest;
-import uz.ewallet.wallet.dto.TransactionResponse;
-import uz.ewallet.wallet.dto.WalletResponse;
-import uz.ewallet.wallet.service.WalletService;
 
 @RestController
 @RequestMapping("/api/v1/wallets")

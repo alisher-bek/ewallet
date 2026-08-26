@@ -13,7 +13,7 @@ public class RefreshTokenSecurityService {
     private final RefreshTokenRepository refreshTokenRepository;
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void revokeAll(Long userId) {
+    public void revoke(Long userId) {
         refreshTokenRepository.revokeAllByUserId(userId);
     }
 }

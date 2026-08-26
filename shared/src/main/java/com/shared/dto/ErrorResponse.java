@@ -1,4 +1,4 @@
-package uz.ewallet.auth.dto;
+package com.shared.dto;
 
 import java.time.Instant;
 

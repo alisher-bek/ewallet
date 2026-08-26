@@ -12,6 +12,7 @@
     <description>E-Wallet mikroservis tizimi (backend)</description>
 
     <modules>
+        <module>shared</module>
         <module>auth-service</module>
         <module>wallet-service</module>
         <module>notification-service</module>

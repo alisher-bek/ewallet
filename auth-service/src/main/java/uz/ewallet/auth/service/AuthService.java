@@ -5,7 +5,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import uz.ewallet.auth.config.RabbitMQConfig;
 import uz.ewallet.auth.dto.AuthResponse;
 import uz.ewallet.auth.dto.LoginRequest;
 import uz.ewallet.auth.dto.RegisterRequest;
@@ -33,9 +32,6 @@ public class AuthService {
     private final JwtService jwtService;
     private final ApplicationEventPublisher eventPublisher;
     private final RefreshTokenSecurityService refreshTokenSecurityService;
-
-    @Value("${app.rabbitmq.user-events-exchange}")
-    private String userEventsExchange;
 
     @Value("${app.jwt.refresh-token-ttl-ms}")
     private long refreshTokenTtlMs;
@@ -82,7 +78,7 @@ public class AuthService {
 
         if (stored.isRevoked()) {
 
-            refreshTokenSecurityService.revokeAll(stored.getUserId());
+            refreshTokenSecurityService.revoke(stored.getUserId());
 
             throw new InvalidRefreshTokenException(
                     "Refresh token bekor qilingan. Barcha faol sessiyalar tugatildi."

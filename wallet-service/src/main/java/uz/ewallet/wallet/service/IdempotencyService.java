@@ -40,9 +40,21 @@ public class IdempotencyService {
     public record CachedResponse(int status, String body) {
     }
 
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public Optional<CachedResponse> reserve(String idempotencyKey, String endpoint, Long userId, Object requestPayload) {
+    @Transactional
+    public Optional<CachedResponse> reserve(
+            String idempotencyKey,
+            String endpoint,
+            Long userId,
+            Object requestPayload
+    ) {
         String requestHash = hash(requestPayload);
+
+        Optional<IdempotencyKeyRecord> existing =
+                idempotencyKeyRepository.findByIdempotencyKey(idempotencyKey);
+
+        if (existing.isPresent()) {
+            return handleExisting(existing.get(), requestHash);
+        }
 
         try {
             IdempotencyKeyRecord record = IdempotencyKeyRecord.builder()
@@ -51,23 +63,49 @@ public class IdempotencyService {
                     .userId(userId)
                     .requestHash(requestHash)
                     .build();
-            idempotencyKeyRepository.saveAndFlush(record);
-            return Optional.empty(); // yangi kalit — chaqiruvchi biznes-logikani bajarsin
-        } catch (DataIntegrityViolationException conflict) {
-            IdempotencyKeyRecord existing = idempotencyKeyRepository.findByIdempotencyKey(idempotencyKey)
-                    .orElseThrow(() -> conflict);
 
-            if (!existing.getRequestHash().equals(requestHash)) {
-                throw new IdempotencyConflictException(
-                        "Idempotency-Key '" + idempotencyKey + "' allaqachon boshqa so'rov tanasi bilan ishlatilgan");
-            }
-            if (!existing.isCompleted()) {
-                // Bir xil kalit bilan hali qayta ishlanayotgan so'rov (parallel duplicate) — qisqa javob
-                throw new IdempotencyConflictException(
-                        "So'rov hozircha qayta ishlanmoqda, birozdan so'ng qayta urinib ko'ring");
-            }
-            return Optional.of(new CachedResponse(existing.getResponseStatus(), existing.getResponseBody()));
+            idempotencyKeyRepository.save(record);
+
+            return Optional.empty();
+
+        } catch (DataIntegrityViolationException e) {
+            /*
+             * Parallel request race:
+             * boshqa transaction shu keyni bizdan oldin INSERT qilgan.
+             *
+             * Shu transaction endi PostgreSQL'da aborted.
+             * Shuning uchun bu yerda SELECT qilish mumkin EMAS.
+             */
+            throw new IdempotencyConflictException(
+                    "So'rov ayni vaqtda boshqa transaction tomonidan qayta ishlanmoqda"
+            );
         }
+    }
+
+    private Optional<CachedResponse> handleExisting(
+            IdempotencyKeyRecord existing,
+            String requestHash
+    ) {
+        if (!existing.getRequestHash().equals(requestHash)) {
+            throw new IdempotencyConflictException(
+                    "Idempotency-Key '" +
+                            existing.getIdempotencyKey() +
+                            "' allaqachon boshqa so'rov tanasi bilan ishlatilgan"
+            );
+        }
+
+        if (!existing.isCompleted()) {
+            throw new IdempotencyConflictException(
+                    "So'rov hozircha qayta ishlanmoqda, birozdan so'ng qayta urinib ko'ring"
+            );
+        }
+
+        return Optional.of(
+                new CachedResponse(
+                        existing.getResponseStatus(),
+                        existing.getResponseBody()
+                )
+        );
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)

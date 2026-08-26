@@ -4,7 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
-import uz.ewallet.wallet.dto.UserLookupResponse;
+import com.shared.dto.UserLookupResponse;
 import uz.ewallet.wallet.exception.RecipientNotFoundException;
 
 import java.util.Optional;

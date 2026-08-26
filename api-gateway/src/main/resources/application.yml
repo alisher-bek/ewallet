@@ -22,11 +22,6 @@ spring:
           predicates:
             - Path=/api/v1/notifications/**
 
-        - id: react-ui
-          uri: http://react-ui:5173
-          predicates:
-           - Path=/**
-
       globalcors:
         cors-configurations:
           '[/**]':

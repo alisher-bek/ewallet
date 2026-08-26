@@ -8,8 +8,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import uz.ewallet.auth.dto.UserLookupResponse;
-import uz.ewallet.auth.entity.User;
 import uz.ewallet.auth.repository.UserRepository;
 
 /**
